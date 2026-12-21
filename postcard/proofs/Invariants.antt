@@ -1,0 +1,15 @@
+-- Copyright 2026 The postcard-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ
+from RattleOwnership.References use MutValue, RefValue
+from Rattle.postcard.specs use Bytes
+
+abbrev pub emit-size : ℕ → ℕ → MutValue Bytes → ℕ
+emit-size _ more _ = more
+
+abbrev pub scan-size : RefValue Bytes → ℕ → ℕ
+scan-size _ more = more

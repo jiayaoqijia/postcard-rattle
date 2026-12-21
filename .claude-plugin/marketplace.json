@@ -1,0 +1,15 @@
+{
+  "name": "postcard-rattle",
+  "owner": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "description": "Encode and decode Postcard fields with a checked suffix preservation theorem in Rattle.",
+  "plugins": [
+    {
+      "name": "postcard-rattle",
+      "source": "./",
+      "description": "Encode and decode Postcard fields with a checked suffix preservation theorem in Rattle."
+    }
+  ]
+}

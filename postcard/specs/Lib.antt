@@ -1,0 +1,54 @@
+-- Copyright 2026 The postcard-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+pub mod Laws
+pub from Rattle.core.specs.Text.Utf8 use IsUtf8
+from RattleIntegers.Integer use negsuc, pos, ℤ
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    List, None, Option, Some, [], cond, drop, eqb, length, leb, ltb, take, ℕ,
+    ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+-- Number of available bytes after this one, initially nine.
+abbrev pub digits : ℕ → ℕ → Bytes
+digits zero n = [ n % 128 ]
+digits (suc more) n =
+    cond (ltb n 128) [ n ] ((128 + n % 128) ∷ digits more (n / 128))
+
+abbrev pub unsigned : ℕ → Bytes
+unsigned = digits 9
+
+abbrev pub lift_digit : ℕ → Option (ℕ × Bytes) → Option (ℕ × Bytes)
+lift_digit b None = None
+lift_digit b (Some pair) =
+    cond (ltb pair.0 (2 ^ 57)) (Some (b % 128 + 128 * pair.0, pair.1)) None
+
+abbrev pub scan : ℕ → Bytes → Option (ℕ × Bytes)
+scan _ [] = None
+scan more (b ∷ bs) =
+    cond (eqb more 0) (cond (ltb b 2) (Some (b, bs)) None)
+      (cond (ltb b 128) (Some (b, bs)) (lift_digit b (scan (more - 1) bs)))
+
+abbrev pub number : Bytes → Option (ℕ × Bytes)
+number = scan 9
+
+abbrev pub zig : ℤ → ℕ
+zig (pos n) = 2 * n
+zig (negsuc n) = 2 * n + 1
+
+abbrev pub zag : ℕ → ℤ
+zag n = cond (eqb (n % 2) 0) (pos (n / 2)) (negsuc (n / 2))
+
+abbrev pub frame : Bytes → Bytes
+frame bs = unsigned (length bs) ++ bs
+
+abbrev pub payload : Option (ℕ × Bytes) → Option (Bytes × Bytes)
+payload None = None
+payload (Some pair) = cond (leb pair.0 (length pair.1))
+    (Some (take pair.0 pair.1, drop pair.0 pair.1)) None
+
+abbrev pub bytes : Bytes → Option (Bytes × Bytes)
+bytes input = payload (number input)

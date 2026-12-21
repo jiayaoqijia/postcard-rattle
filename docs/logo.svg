@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Postcard fields and a check mark</title>
+  <rect width="128" height="128" rx="28" fill="#16213a"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M28 28H17V97H28M100 28H111V97H100" stroke="#4f6fa8" stroke-width="5"/>
+    <rect x="30" y="38" width="68" height="46" rx="5" stroke="#7fa7ff" stroke-width="5"/>
+    <path d="M60 47V74M40 55H50M40 65H48M70 67H83" stroke="#7fa7ff" stroke-width="4"/>
+    <rect x="78" y="46" width="12" height="11" rx="2" fill="#7fa7ff"/>
+    <path d="M66 89L78 101L101 72" stroke="#16213a" stroke-width="15"/>
+    <path d="M66 89L78 101L101 72" stroke="#5fe3a1" stroke-width="7"/>
+  </g>
+</svg>

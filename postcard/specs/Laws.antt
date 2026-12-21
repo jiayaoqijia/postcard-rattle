@@ -1,0 +1,30 @@
+-- Copyright 2026 The postcard-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from Rattle.postcard.specs use payload, Bytes, digits, scan, unsigned, number, bytes, frame, zig, zag
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Some, length, refl, ℕ, ◌*◌, ◌++◌, ◌/◌, ◌^◌, ◌≡◌, ◌<◌
+from RattleIntegers.Integer use ℤ, pos, negsuc
+from native.List use length-append, take_left, drop_left
+from std.List use append_assoc
+
+pub signed : (n : ℤ) → zag (zig n) ≡ n
+signed (pos n) = grind
+signed (negsuc n) = grind
+
+pub back : (more n : ℕ) (xs : Bytes) → n < 2 ^ 64 → n < 2 * 128 ^ more →
+    scan more (digits more n ++ xs) ≡ Some (n, xs)
+back zero n xs fit small = grind
+back (suc k) n xs fit small = grind (back k (n / 128) xs)
+
+pub readback : (n : ℕ) (xs : Bytes) → n < 2 ^ 64 →
+    number (unsigned n ++ xs) ≡ Some (n, xs)
+readback n xs fit = back 9 n xs fit fit
+
+pub unpack : (body xs : Bytes) → payload (Some (length body, body ++ xs)) ≡ Some (body, xs)
+unpack body xs = grind (length-append, take_left body xs, drop_left body xs)
+
+pub recover : (body xs : Bytes) → length body < 2 ^ 64 →
+    bytes (frame body ++ xs) ≡ Some (body, xs)
+recover body xs fit = rw (append_assoc (unsigned (length body)) body xs, readback (length body) (body ++ xs) fit) (unpack body xs)

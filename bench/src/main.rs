@@ -1,0 +1,12 @@
+// Copyright 2026 The postcard-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+mod times;
+
+
+fn main() {
+    times::all();
+}
+fn parse(data: &[u8]) -> u64 {
+    postcard::take_from_bytes_u64(data).unwrap().0
+}

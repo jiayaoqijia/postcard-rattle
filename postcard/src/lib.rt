@@ -1,0 +1,123 @@
+// Copyright 2026 The postcard-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Typed Postcard fields with a borrowed remainder.
+#![targets("x86_64-linux")]
+#![total]
+
+fn emit(n: u64, more: u8, out: &mut Vec<u8>)
+    ensures { out.new ≡ out.old ++ specs.digits more n }
+{
+    if more == 0 || n < 128 {
+        out.push((n % 128) as u8);
+    } else {
+        out.push(128 + (n % 128) as u8);
+        emit(n / 128, more - 1, out);
+    }
+}
+
+pub fn to_allocvec_u64(n: u64) -> Vec<u8>
+    ensures { result ≡ specs.unsigned n }
+{
+    let mut out = Vec::new();
+    emit(n, 9, &mut out);
+    out
+}
+
+fn scan(input: &[u8], more: u8) -> Option<(u64, &[u8])>
+    ensures {
+        elim result [
+          | Some pair ↦ specs.scan more input.now ≡ Some (pair.0, pair.1.now)
+          | None ↦ specs.scan more input.now ≡ None
+        ]
+    }
+{
+    let (&b, rest) = input.split_first()?;
+    if more == 0 {
+        if b >= 2 { return None; }
+        return Some((b as u64, rest));
+    }
+    if b < 128 { return Some((b as u64, rest)); }
+    let (high, tail) = scan(rest, more - 1)?;
+    if high >= 144115188075855872 { return None; }
+    Some(((b % 128) as u64 + 128 * high, tail))
+}
+
+#[inline]
+pub fn take_from_bytes_u64(input: &[u8]) -> Option<(u64, &[u8])>
+    ensures {
+        elim result [
+          | Some pair ↦ specs.number input.now ≡ Some (pair.0, pair.1.now)
+          | None ↦ specs.number input.now ≡ None
+        ]
+    }
+{
+    // The first group often holds the entire value.
+    let (&b, remaining) = input.split_first()?;
+    if b < 128 { return Some((b as u64, remaining)); }
+    scan(input, 9)
+}
+
+pub fn to_allocvec_i64(value: i64) -> Vec<u8>
+    ensures { result ≡ specs.unsigned (specs.zig value) }
+{
+    let encoded = if value < 0 {
+        ((-1 - value) as u64) * 2 + 1
+    } else {
+        (value as u64) * 2
+    };
+    to_allocvec_u64(encoded)
+}
+
+pub fn take_from_bytes_i64(input: &[u8]) -> Option<(i64, &[u8])>
+    ensures {
+        elim result [
+          | Some pair ↦ (n : ℕ) × (specs.number input.now ≡ Some (n, pair.1.now)) × (pair.0 ≡ specs.zag n)
+          | None ↦ specs.number input.now ≡ None
+        ]
+    }
+{
+    let (n, rest) = take_from_bytes_u64(input)?;
+    let half = (n / 2) as i64;
+    Some((if n % 2 == 0 { half } else { -1 - half }, rest))
+}
+
+pub fn to_allocvec_bytes(body: &[u8]) -> Vec<u8>
+    ensures { result ≡ specs.frame body.now }
+{
+    let mut out = to_allocvec_u64(body.len() as u64);
+    out.extend_from_bytes(body);
+    out
+}
+
+pub fn take_from_bytes_bytes(input: &[u8]) -> Option<(&[u8], &[u8])>
+    ensures {
+        elim result [
+          | Some pair ↦ specs.bytes input.now ≡ Some (pair.0.now, pair.1.now)
+          | None ↦ specs.bytes input.now ≡ None
+        ]
+    }
+{
+    let (n, rest) = take_from_bytes_u64(input)?;
+    if n > rest.len() as u64 { return None; }
+    Some(rest.split_at(n as usize))
+}
+
+pub fn to_allocvec_str(text: &str) -> Vec<u8>
+    ensures { result ≡ specs.frame text.now }
+{
+    to_allocvec_bytes(text.as_bytes())
+}
+
+pub fn take_from_bytes_str(input: &[u8]) -> Option<(&str, &[u8])>
+    ensures {
+        elim result [
+          | Some pair ↦ (specs.bytes input.now ≡ Some (pair.0.now, pair.1.now)) × specs.IsUtf8 pair.0.now
+          | None ↦ (body rest : specs.Bytes) → specs.bytes input.now ≡ Some (body, rest) → ¬ specs.IsUtf8 body
+        ]
+    }
+{
+    let (body, rest) = take_from_bytes_bytes(input)?;
+    let Ok(text) = std::str::from_utf8(body) else { return None; };
+    Some((text, rest))
+}

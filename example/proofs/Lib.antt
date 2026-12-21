@@ -1,0 +1,9 @@
+-- Copyright 2026 The postcard-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.postcard.specs.Laws use recover
+pub ruleset default_tactic = (auto, recover)
